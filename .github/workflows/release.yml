@@ -1,0 +1,78 @@
+name: Release
+
+# Publishes to npm when a version tag is pushed:
+#   git tag v1.0.0-beta.0 && git push origin v1.0.0-beta.0
+#
+# Publishing from CI rather than a laptop is what makes `--provenance` possible:
+# npm records a signed attestation linking the tarball to this workflow run and
+# commit, and shows a "Provenance" badge on the package page. That is the
+# strongest available signal that what people install is what is in this repo.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dist_tag:
+        description: 'npm dist-tag (use "beta" until the ingest endpoint is live)'
+        required: true
+        default: 'beta'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Fail fast rather than hanging: a leaked handle once kept this suite alive
+    # until GitHub's 6-hour default timeout killed the job.
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      # Required for --provenance. Without it the publish still succeeds but
+      # silently drops the attestation.
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install
+        run: npm ci || npm install
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npx jest --ci
+
+      - name: Build
+        run: npx bob build
+
+      # Guard rail: the package must never ship raw TypeScript source. This
+      # regressed once already — `files` included "src" and a dry run was
+      # publishing 29 source files.
+      - name: Verify tarball ships no source
+        run: |
+          npm pack --dry-run 2>&1 | tee /tmp/pack.txt
+          if grep -qE ' src/' /tmp/pack.txt; then
+            echo "::error::Tarball contains src/ — remove it from package.json files[]"
+            exit 1
+          fi
+          for f in LICENSE NOTICE PrivacyInfo.xcprivacy; do
+            grep -q "$f" /tmp/pack.txt || { echo "::error::$f missing from tarball"; exit 1; }
+          done
+          echo "Tarball verified: no source, licence + privacy manifest present."
+
+      - name: Publish
+        run: npm publish --access public --provenance --tag "${{ github.event.inputs.dist_tag || 'beta' }}"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
