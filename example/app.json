@@ -1,0 +1,9 @@
+{
+  "name": "AnalyticsExample",
+  "displayName": "AnalyticsExample",
+  "extra": {
+    "eas": {
+      "projectId": "c2a4b08e-4537-4b1a-9bd6-83d1b19f28ec"
+    }
+  }
+}
