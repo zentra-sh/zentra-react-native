@@ -21,7 +21,8 @@ export default function ProfileScreen() {
     setLoggedIn(true);
   };
 
-  const upgrade = () => analytics.setUserProperties({ plan: 'enterprise', seats: 5 });
+  const upgrade = () =>
+    analytics.setUserProperties({ plan: 'enterprise', seats: 5 });
 
   const logout = () => {
     analytics.reset();
@@ -39,10 +40,16 @@ export default function ProfileScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: C.bg }}
+      contentContainerStyle={{ padding: 16, gap: 16 }}
+    >
       <Card>
         <Text style={styles.section}>Identity</Text>
-        <Field label="SDK ready" value={a.isReady() ? 'yes' : 'initialising…'} />
+        <Field
+          label="SDK ready"
+          value={a.isReady() ? 'yes' : 'initialising…'}
+        />
         <Field label="Anonymous ID" value={short(a.getAnonymousId())} />
         <Field label="User ID" value={a.getUserId() ?? '— (anonymous)'} />
       </Card>
@@ -53,7 +60,11 @@ export default function ProfileScreen() {
           <Button title="Log in (identify user_42)" onPress={login} />
         ) : (
           <>
-            <Button title="Set property (plan: enterprise)" variant="secondary" onPress={upgrade} />
+            <Button
+              title="Set property (plan: enterprise)"
+              variant="secondary"
+              onPress={upgrade}
+            />
             <View style={{ height: 10 }} />
             <Button title="Log out (reset)" variant="danger" onPress={logout} />
           </>
@@ -63,7 +74,10 @@ export default function ProfileScreen() {
       <Card>
         <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
           <Text style={styles.section}>Privacy</Text>
-          <Pill label={consentOn ? 'Collecting' : 'Paused'} tone={consentOn ? 'success' : 'danger'} />
+          <Pill
+            label={consentOn ? 'Collecting' : 'Paused'}
+            tone={consentOn ? 'success' : 'danger'}
+          />
         </Row>
         <Text style={styles.muted}>
           {consentOn
@@ -95,7 +109,18 @@ function short(id: string | null): string {
 }
 
 const styles = StyleSheet.create({
-  section: { color: C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
+  section: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
   muted: { color: C.muted, fontSize: 14, lineHeight: 20 },
-  value: { color: C.text, fontSize: 14, fontWeight: '700', fontFamily: 'monospace' },
+  value: {
+    color: C.text,
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: 'monospace',
+  },
 });

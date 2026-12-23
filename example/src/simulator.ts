@@ -45,7 +45,10 @@ const STEPS: Array<() => string> = [
   },
   () => {
     const q = pick(SEARCHES);
-    analytics.track('search_performed', { query: q, results: 1 + Math.floor(Math.random() * 6) });
+    analytics.track('search_performed', {
+      query: q,
+      results: 1 + Math.floor(Math.random() * 6),
+    });
     tap('Catalog');
     return `searched "${q}"`;
   },
@@ -53,7 +56,10 @@ const STEPS: Array<() => string> = [
     last = pick(PRODUCTS);
     analytics.screen('Product');
     analytics.track('product_viewed', {
-      product_id: last.id, name: last.name, price: last.price, category: last.category,
+      product_id: last.id,
+      name: last.name,
+      price: last.price,
+      category: last.category,
     });
     tap('Product');
     return `viewed ${last.name}`;
@@ -62,7 +68,10 @@ const STEPS: Array<() => string> = [
     if (last) {
       cart.push(last);
       analytics.track('add_to_cart', {
-        product_id: last.id, name: last.name, price: last.price, quantity: 1,
+        product_id: last.id,
+        name: last.name,
+        price: last.price,
+        quantity: 1,
       });
     }
     tap('Product');
@@ -71,7 +80,10 @@ const STEPS: Array<() => string> = [
   () => {
     analytics.screen('Cart');
     if (Math.random() < 0.5) {
-      analytics.track('promo_applied', { code: pick(PROMOS), discount_pct: 10 });
+      analytics.track('promo_applied', {
+        code: pick(PROMOS),
+        discount_pct: 10,
+      });
     }
     tap('Cart');
     return 'viewed Cart';
@@ -79,7 +91,9 @@ const STEPS: Array<() => string> = [
   () => {
     const total = cart.reduce((s, p) => s + p.price, 0) || 49;
     analytics.track('checkout_started', {
-      cart_value: Number(total.toFixed(2)), item_count: cart.length || 1, currency: 'USD',
+      cart_value: Number(total.toFixed(2)),
+      item_count: cart.length || 1,
+      currency: 'USD',
     });
     analytics.screen('Checkout');
     tap('Checkout');
@@ -88,7 +102,10 @@ const STEPS: Array<() => string> = [
   () => {
     const total = cart.reduce((s, p) => s + p.price, 0) || 49;
     analytics.track('purchase_completed', {
-      revenue: Number(total.toFixed(2)), currency: 'USD', item_count: cart.length || 1, plan_type: 'one_time',
+      revenue: Number(total.toFixed(2)),
+      currency: 'USD',
+      item_count: cart.length || 1,
+      plan_type: 'one_time',
     });
     void analytics.flush();
     cart = [];
@@ -97,14 +114,20 @@ const STEPS: Array<() => string> = [
   () => {
     analytics.screen('Profile');
     if (Math.random() < 0.4) {
-      analytics.identify(`user_${Math.floor(100 + Math.random() * 900)}`, { plan: 'pro' });
+      analytics.identify(`user_${Math.floor(100 + Math.random() * 900)}`, {
+        plan: 'pro',
+      });
       return 'identified user';
     }
     return 'viewed Profile';
   },
   () => {
     if (Math.random() < 0.3) {
-      analytics.captureException(new Error('Simulated checkout glitch'), { where: 'simulator' }, { level: 'warning' });
+      analytics.captureException(
+        new Error('Simulated checkout glitch'),
+        { where: 'simulator' },
+        { level: 'warning' }
+      );
       return 'reported an error';
     }
     analytics.track('app_rated', { stars: 4 + Math.round(Math.random()) });

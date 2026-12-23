@@ -84,6 +84,16 @@ RCT_EXPORT_METHOD(getDeviceInfo:(RCTPromiseResolveBlock)resolve
 
     unsigned long long totalMemory = [NSProcessInfo processInfo].physicalMemory;
 
+    // App identity from the main bundle. This is the ONLY correct source for
+    // React Native CLI projects: they set the version in Xcode / Info.plist
+    // (MARKETING_VERSION → CFBundleShortVersionString) and never touch
+    // app.json, so reading app.json would report nothing or something stale.
+    NSDictionary *info = [[NSBundle mainBundle] infoDictionary];
+    NSString *appVersion = info[@"CFBundleShortVersionString"] ?: @"";
+    NSString *appBuild = info[@"CFBundleVersion"] ?: @"";
+    NSString *appNamespace = [[NSBundle mainBundle] bundleIdentifier] ?: @"";
+    NSString *appName = info[@"CFBundleDisplayName"] ?: (info[@"CFBundleName"] ?: @"");
+
     resolve(@{
       @"model": identifier,
       @"modelName": identifier, // TODO: map "iPhone16,2" → "iPhone 15 Pro Max"
@@ -92,6 +102,10 @@ RCT_EXPORT_METHOD(getDeviceInfo:(RCTPromiseResolveBlock)resolve
       @"isEmulator": @(isSimulator),
       @"carrier": [NSNull null], // CTCarrier deprecated on iOS 16+ → omit
       @"totalMemoryBytes": @(totalMemory),
+      @"appVersion": appVersion,
+      @"appBuild": appBuild,
+      @"appNamespace": appNamespace,
+      @"appName": appName,
     });
   } @catch (NSException *exception) {
     reject(@"device_info_error", exception.reason, nil);

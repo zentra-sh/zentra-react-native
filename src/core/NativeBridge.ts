@@ -20,6 +20,14 @@ export interface NativeDeviceInfo {
   isEmulator?: boolean;
   carrier?: string | null;
   totalMemoryBytes?: number;
+  /* App identity read from the installed package (Android PackageManager) or
+   * the main bundle (iOS Info.plist). Authoritative for React Native CLI
+   * projects, which set the version in build.gradle / Xcode and never in
+   * app.json. Absent when the native module isn't linked. */
+  appName?: string;
+  appVersion?: string;
+  appBuild?: string;
+  appNamespace?: string;
 }
 
 /** A native crash persisted on a previous launch, read back on the next one. */

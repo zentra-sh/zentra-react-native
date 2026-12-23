@@ -44,19 +44,31 @@ export default function CheckoutScreen({ nav }: { nav: Nav }) {
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: C.bg }}
+      contentContainerStyle={{ padding: 16, gap: 16 }}
+    >
       <Card>
         <Text style={styles.section}>Order summary</Text>
         {cart.lines.map((l) => (
-          <Row key={l.product.id} style={{ justifyContent: 'space-between', marginTop: 8 }}>
-            <Text style={styles.item}>{l.qty} × {l.product.name}</Text>
+          <Row
+            key={l.product.id}
+            style={{ justifyContent: 'space-between', marginTop: 8 }}
+          >
+            <Text style={styles.item}>
+              {l.qty} × {l.product.name}
+            </Text>
             <Text style={styles.item}>{money(l.qty * l.product.price)}</Text>
           </Row>
         ))}
         {cart.discountPct > 0 && (
           <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
-            <Text style={styles.discount}>Promo {cart.promoCode} (−{cart.discountPct}%)</Text>
-            <Text style={styles.discount}>−{money(cart.subtotal - cart.total)}</Text>
+            <Text style={styles.discount}>
+              Promo {cart.promoCode} (−{cart.discountPct}%)
+            </Text>
+            <Text style={styles.discount}>
+              −{money(cart.subtotal - cart.total)}
+            </Text>
           </Row>
         )}
         <View style={styles.divider} />
@@ -66,22 +78,52 @@ export default function CheckoutScreen({ nav }: { nav: Nav }) {
         </Row>
       </Card>
 
-      <Button title={`Pay ${money(cart.total)}`} variant="success" onPress={pay} disabled={cart.count === 0} />
+      <Button
+        title={`Pay ${money(cart.total)}`}
+        variant="success"
+        onPress={pay}
+        disabled={cart.count === 0}
+      />
 
       <Card>
         <Text style={styles.section}>Or go Pro</Text>
-        <Text style={styles.muted}>Unlimited routes & offline maps — $9.99/mo. Fires a recurring revenue event.</Text>
+        <Text style={styles.muted}>
+          Unlimited routes & offline maps — $9.99/mo. Fires a recurring revenue
+          event.
+        </Text>
         <View style={{ height: 12 }} />
-        <Button title="Start Pro subscription" variant="secondary" onPress={subscribe} />
+        <Button
+          title="Start Pro subscription"
+          variant="secondary"
+          onPress={subscribe}
+        />
       </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  success: { flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
-  successText: { color: C.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
-  section: { color: C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
+  success: {
+    flex: 1,
+    backgroundColor: C.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    padding: 24,
+  },
+  successText: {
+    color: C.text,
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  section: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+  },
   item: { color: C.text, fontSize: 15 },
   discount: { color: C.success, fontSize: 15, fontWeight: '600' },
   muted: { color: C.muted, fontSize: 14, lineHeight: 20, marginTop: 6 },

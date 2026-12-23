@@ -39,13 +39,140 @@ export interface ApiClientOptions {
   apiKey: string;
   sdkPlatform: SdkContext['platform'];
   appBuild?: string;
+  /** Dump full headers + payload per batch. Off by default — the summary is
+   *  enough for almost everything, and the full dump is thousands of lines. */
+  debugVerbose?: boolean;
+}
+
+/* ── Debug log formatting ───────────────────────────────────────────────── */
+
+function fmtBytes(n: number): string {
+  return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} kB`;
+}
+
+/**
+ * One compact line per event, so a batch reads at a glance:
+ *   session/session_start · custom/app_open · session/heartbeat ×3
+ * Runs of the same event collapse — heartbeats otherwise dominate the output.
+ */
+function summariseEvents(events: AnalyticsEvent[]): string[] {
+  const lines: string[] = [];
+  let last = '';
+  let run = 0;
+  const flush = () => {
+    if (!run) return;
+    lines.push(run > 1 ? `${last} ×${run}` : last);
+    run = 0;
+  };
+  for (const e of events) {
+    const label = `${e.type}/${e.event}`;
+    if (label === last) run++;
+    else {
+      flush();
+      last = label;
+      run = 1;
+    }
+  }
+  flush();
+  return lines;
+}
+
+/**
+ * Hoist the shared context block to the batch level.
+ *
+ * The context block is ~1 kB and was repeated verbatim on every event, so a
+ * heartbeat-only batch was ~95% redundant bytes — 129 kB/hour for an idle app,
+ * which is ~74 GB/month across 10k daily actives to carry a few dozen bytes of
+ * real information.
+ *
+ * Events whose context matches the batch default drop it entirely; anything
+ * that genuinely differs keeps its own copy. That matters: `network.type`
+ * changes mid-batch when the connection flips between wifi and cellular, and
+ * silently flattening that would corrupt the data to save bytes.
+ *
+ * The server fans the batch context back onto context-less events immediately
+ * after validation, so nothing downstream knows this happened. Older servers
+ * ignore the batch field and would see events with no context — which is why
+ * this ships together with the server change.
+ */
+function packBatch(
+  events: AnalyticsEvent[],
+  sentAt: string
+): { context?: unknown; events: AnalyticsEvent[]; sent_at: string } {
+  const first = events[0]?.context;
+  if (!first) return { events, sent_at: sentAt };
+
+  const baseline = JSON.stringify(first);
+  let hoisted = 0;
+
+  const packed = events.map((e) => {
+    if (e.context && JSON.stringify(e.context) === baseline) {
+      // Strip the duplicate — the batch-level copy covers it.
+      const { context: _omit, ...rest } = e;
+      void _omit;
+      hoisted++;
+      return rest as AnalyticsEvent;
+    }
+    return e;
+  });
+
+  // Net saving is (hoisted - 1) copies: we strip `hoisted` and add one back at
+  // the batch level. With fewer than two matches that's zero or negative, so
+  // keep the simpler shape rather than restructuring for nothing.
+  if (hoisted < 2) return { events, sent_at: sentAt };
+
+  return { context: first, events: packed, sent_at: sentAt };
+}
+
+/**
+ * Is this batch nothing but heartbeats?
+ *
+ * An idle app with the screen open produces one of these on every flush,
+ * forever — the console fills with identical four-line blocks and anything
+ * real that happens in between is buried.
+ */
+function isHeartbeatOnly(events: AnalyticsEvent[]): boolean {
+  return events.length > 0 && events.every((e) => e.event === 'heartbeat');
+}
+
+/**
+ * Never print the API key.
+ *
+ * The Authorization header was logged in full, so anyone who pasted their debug
+ * output into an issue, a chat, or a screenshot leaked a working ingest key.
+ */
+function redactHeaders(
+  headers: Record<string, string>
+): Record<string, string> {
+  const out: Record<string, string> = { ...headers };
+  if (out.Authorization) {
+    const key = out.Authorization.replace(/^Bearer\s+/i, '');
+    const prefix = key.slice(0, 8);
+    out.Authorization = `Bearer ${prefix}…[redacted, ${key.length} chars]`;
+  }
+  return out;
 }
 
 export class ApiClient {
+  /** Consecutive heartbeat-only batches we've stayed quiet about. */
+  private quietHeartbeats = 0;
+
   constructor(
     private readonly options: ApiClientOptions,
     private readonly logger: Logger
   ) {}
+
+  /**
+   * Emit (and clear) the roll-up for a run of suppressed heartbeat batches, so
+   * the run is still visible without one block per flush.
+   */
+  private flushQuietRunLog(): void {
+    if (this.quietHeartbeats === 0) return;
+    this.logger.log(
+      `↻ ${this.quietHeartbeats} heartbeat-only batch(es) sent while idle`
+    );
+    this.quietHeartbeats = 0;
+  }
 
   /**
    * Send a batch of events. Returns a SendResult the caller acts on.
@@ -57,20 +184,41 @@ export class ApiClient {
     if (events.length === 0) return { ok: true };
 
     const sentAt = isoNow();
-    const payload = { events, sent_at: sentAt };
+    const payload = packBatch(events, sentAt);
     const body = JSON.stringify(payload);
     const idempotencyKey = ulid();
     const url = `${this.options.baseUrl}/ingest/batch`;
     const headers = this.headers(anonymousId, idempotencyKey);
 
-    // Debug-only — print the full request so devs can inspect exactly
-    // what the SDK is about to send. Sized for human readability:
-    // pretty JSON, headers as a plain object, and a 1-line summary up top.
-    this.logger.log(
-      `→ POST ${url}  ${events.length} event(s), ${body.length} bytes`
-    );
-    this.logger.log('  headers:', headers);
-    this.logger.log('  body:', JSON.stringify(payload, null, 2));
+    // Debug-only. One line per batch plus a short line per event — this used to
+    // dump the whole pretty-printed payload, ~1 kB of identical `context` per
+    // event, so a 7-event batch printed 8,000 characters. `debugVerbose` still
+    // gives the full dump when you actually need it.
+    //
+    // A heartbeat-only batch carries no news: the app is open and still open.
+    // Log the first one, then stay quiet and keep a count, so an idle app does
+    // not bury real activity under an endless wall of identical blocks. Any
+    // batch with real events breaks the run and prints the tally.
+    const heartbeatOnly = isHeartbeatOnly(events);
+    const quiet =
+      heartbeatOnly && this.quietHeartbeats > 0 && !this.options.debugVerbose;
+    if (heartbeatOnly) this.quietHeartbeats++;
+    else this.flushQuietRunLog();
+
+    if (!quiet) {
+      this.logger.log(
+        `→ POST ${url}  ${events.length} event(s), ${fmtBytes(body.length)}` +
+          (heartbeatOnly
+            ? ' — idle; further heartbeat-only batches are summarised'
+            : '')
+      );
+      for (const line of summariseEvents(events))
+        this.logger.log(`    ${line}`);
+      if (this.options.debugVerbose) {
+        this.logger.log('  headers:', redactHeaders(headers));
+        this.logger.log('  body:', JSON.stringify(payload, null, 2));
+      }
+    }
 
     try {
       const res = await fetch(url, {
@@ -78,8 +226,12 @@ export class ApiClient {
         headers,
         body,
       });
-      this.logger.log(`← ${res.status} ${res.statusText || ''}`);
-      return this.interpret(res, events.length);
+      // A non-2xx always speaks, even mid-idle-run: an error is news.
+      if (!quiet || res.status >= 300) {
+        if (quiet) this.flushQuietRunLog();
+        this.logger.log(`← ${res.status} ${res.statusText || ''}`);
+      }
+      return this.interpret(res, events.length, quiet && res.status < 300);
     } catch (err) {
       this.logger.warn('Network error sending batch:', err);
       return { ok: false, reason: 'network' };
@@ -134,11 +286,16 @@ export class ApiClient {
     return h;
   }
 
-  private interpret(res: Response, eventCount: number): SendResult {
+  /** @param quiet suppress the success line (mid idle heartbeat run). */
+  private interpret(
+    res: Response,
+    eventCount: number,
+    quiet = false
+  ): SendResult {
     const { status } = res;
 
     if (status === 202) {
-      this.logger.log(`Batch accepted — ${eventCount} event(s)`);
+      if (!quiet) this.logger.log(`Batch accepted — ${eventCount} event(s)`);
       return { ok: true };
     }
     if (status === 400) {

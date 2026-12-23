@@ -4,7 +4,7 @@
  * Rules (SDK_CONTRACT §6):
  *  - On cold start: start a new session UNLESS the last heartbeat was within
  *    `sessionTimeoutMinutes` (default 5min), in which case resume the same id.
- *  - While foreground: emit a heartbeat every `heartbeatIntervalMs` (30s).
+ *  - While foreground: emit a heartbeat every `heartbeatIntervalMs` (15s).
  *  - On app_background: emit best-effort `app_background`, stop heartbeats.
  *  - On app_foreground: if still within timeout, resume; else start new session.
  *  - Session_end is NOT authoritatively emitted by the SDK — backend

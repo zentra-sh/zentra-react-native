@@ -33,7 +33,7 @@ import { EventQueue } from './core/EventQueue';
 import { ApiClient } from './core/ApiClient';
 import { Batcher } from './core/Batcher';
 import { ConfigService } from './core/ConfigService';
-import { ContextBuilder } from './core/ContextBuilder';
+import { ContextBuilder, detectPlatform } from './core/ContextBuilder';
 import { SessionManager, type SessionEvent } from './core/SessionManager';
 import { PiiMasker } from './core/PiiMasker';
 import { BreadcrumbBuffer } from './core/BreadcrumbBuffer';
@@ -82,6 +82,7 @@ export class Analytics {
     baseUrl: string;
     environment: 'production' | 'development';
     debug: boolean;
+    debugVerbose: boolean;
     enableAutoCapture: boolean;
     enableErrorTracking: boolean;
     enablePerformanceMonitoring: boolean;
@@ -193,6 +194,7 @@ export class Analytics {
       // dev / self-host overrides it.
       baseUrl: userConfig.baseUrl ?? DEFAULTS.baseUrl,
       debug: userConfig.debug ?? DEFAULTS.debug,
+      debugVerbose: userConfig.debugVerbose ?? false,
       enableAutoCapture:
         userConfig.enableAutoCapture ?? DEFAULTS.enableAutoCapture,
       enableErrorTracking:
@@ -235,8 +237,12 @@ export class Analytics {
       {
         baseUrl: this.config.baseUrl,
         apiKey: this.config.apiKey,
-        sdkPlatform: 'react-native',
+        // Was hardcoded 'react-native', so the X-SDK-Platform header disagreed
+        // with context.sdk.platform in the body (which correctly reported
+        // 'react-native-expo'). Same source for both now.
+        sdkPlatform: detectPlatform(),
         appBuild: this.config.appBuild,
+        debugVerbose: this.config.debugVerbose,
       },
       this.logger
     );
@@ -309,10 +315,30 @@ export class Analytics {
           if (typeof info.isEmulator === 'boolean')
             d.is_emulator = info.isEmulator;
           if (info.carrier !== undefined) d.carrier = info.carrier ?? null;
+
+          // App identity from the installed package / main bundle. This beats
+          // app.json, which is only correct for managed Expo — React Native
+          // CLI projects set the version in build.gradle and Xcode and leave
+          // app.json untouched, so app.json would be empty or stale there.
+          // Explicit SDK config still wins: only overwrite what the developer
+          // did NOT pass.
+          const a = this.cachedContext.app;
+          if (info.appName && !this.config.appName) a.name = info.appName;
+          if (info.appVersion && !this.config.appVersion)
+            a.version = info.appVersion;
+          if (info.appBuild && !this.config.appBuild) a.build = info.appBuild;
+          if (info.appNamespace && !this.config.appNamespace)
+            a.namespace = info.appNamespace;
+
           this.logger.log(
             `Native device info merged: model=${d.model} emulator=${d.is_emulator} ` +
               `carrier=${d.carrier ?? 'none'} mem=${info.totalMemoryBytes ?? 0}`
           );
+          if (info.appVersion || info.appNamespace) {
+            this.logger.log(
+              `Native app info merged: ${a.name} v${a.version} (${a.build}) ${a.namespace}`
+            );
+          }
         })
         .catch(() => {});
 

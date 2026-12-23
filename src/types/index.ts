@@ -71,7 +71,7 @@ export interface DeviceContext {
   locale: string;
   timezone: string;
   carrier: string | null;
-  is_emulator: boolean;
+  is_emulator: boolean | null;
 }
 
 export interface NetworkContext {
@@ -229,6 +229,14 @@ export interface AnalyticsConfig {
 
   /** Verbose SDK logging — pair with `__DEV__`. Default false. */
   debug?: boolean;
+
+  /**
+   * With `debug`, also dump full request headers and the complete JSON payload
+   * for every batch. Off by default: the payload repeats the same ~1KB context
+   * block per event, so a normal batch is thousands of lines. `debug` alone
+   * gives a one-line-per-event summary, which is what you want almost always.
+   */
+  debugVerbose?: boolean;
 
   // App metadata — improves attribution + version/release breakdowns.
   appName?: string;

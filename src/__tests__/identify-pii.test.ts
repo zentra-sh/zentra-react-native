@@ -22,23 +22,24 @@ describe('identify() PII handling', () => {
   beforeEach(async () => {
     Analytics._reset();
     sent = [];
-    fetchSpy = jest
-      .spyOn(global, 'fetch' as never)
-      .mockImplementation((async (_url: string, init: any) => {
-        if (init?.body) {
-          try {
-            sent.push(JSON.parse(init.body));
-          } catch {
-            /* non-JSON body — not a batch */
-          }
+    fetchSpy = jest.spyOn(global, 'fetch' as never).mockImplementation((async (
+      _url: string,
+      init: any
+    ) => {
+      if (init?.body) {
+        try {
+          sent.push(JSON.parse(init.body));
+        } catch {
+          /* non-JSON body — not a batch */
         }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({}),
-          text: async () => '{}',
-        };
-      }) as never);
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({}),
+        text: async () => '{}',
+      };
+    }) as never);
     await Analytics.init({ apiKey: 'pk_test_identify' });
   });
 
@@ -61,7 +62,9 @@ describe('identify() PII handling', () => {
     await analytics.track('signup', { email: 'real@user.com' });
     await analytics.flush();
 
-    const ev = sent.flatMap((b) => b.events ?? []).find((e) => e.event === 'signup');
+    const ev = sent
+      .flatMap((b) => b.events ?? [])
+      .find((e) => e.event === 'signup');
     expect(ev).toBeDefined();
     expect(ev!.properties.email).toBe('[redacted]');
   });

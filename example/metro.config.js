@@ -28,7 +28,7 @@ const config = withMetroConfig(getDefaultConfig(__dirname), {
  * import in the bundle to the example's copy, no matter where it originates.
  */
 const ALIAS = {
-  react: path.resolve(__dirname, 'node_modules/react'),
+  'react': path.resolve(__dirname, 'node_modules/react'),
   'react-native': path.resolve(__dirname, 'node_modules/react-native'),
   '@react-native-async-storage/async-storage': path.resolve(
     __dirname,

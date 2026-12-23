@@ -7,11 +7,11 @@
  * safe before init (calls buffer) — no try/catch, no readiness checks.
  *
  * Expo Router (drop into your root `app/_layout.tsx`):
- *   import { usePathname, useGlobalSearchParams } from 'expo-router';
+ *   import { Stack, usePathname } from 'expo-router';
  *   import { useScreenTracking } from '@zentra-sh/react-native';
  *
  *   export default function RootLayout() {
- *     useScreenTracking(usePathname(), useGlobalSearchParams());
+ *     useScreenTracking(usePathname());
  *     return <Stack />;
  *   }
  *
