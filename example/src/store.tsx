@@ -2,7 +2,13 @@
  * Demo product catalog + a tiny cart store (React context). No persistence —
  * it's a demo; the point is to generate realistic analytics events.
  */
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 
 export type Product = {
   id: string;
@@ -14,14 +20,70 @@ export type Product = {
 };
 
 export const PRODUCTS: Product[] = [
-  { id: 'p_tent', name: 'Trailhead Tent', price: 189.0, category: 'Camping', emoji: '⛺️', blurb: '2-person, 3-season, 2.4kg packed.' },
-  { id: 'p_bottle', name: 'Summit Bottle', price: 28.0, category: 'Hydration', emoji: '🧴', blurb: 'Insulated 750ml, 24h cold.' },
-  { id: 'p_boots', name: 'Granite Boots', price: 145.0, category: 'Footwear', emoji: '🥾', blurb: 'Waterproof, vibram sole.' },
-  { id: 'p_lamp', name: 'Halo Headlamp', price: 39.0, category: 'Lighting', emoji: '🔦', blurb: '400 lumens, USB-C, IPX7.' },
-  { id: 'p_pack', name: 'Ridge Pack 45L', price: 220.0, category: 'Packs', emoji: '🎒', blurb: 'Ventilated back, rain cover.' },
-  { id: 'p_stove', name: 'Ember Stove', price: 64.0, category: 'Cooking', emoji: '🔥', blurb: 'Folding, boils 1L in 3 min.' },
-  { id: 'p_map', name: 'Topo Map Pack', price: 18.0, category: 'Navigation', emoji: '🗺️', blurb: 'Waterproof regional set.' },
-  { id: 'p_chair', name: 'Basecamp Chair', price: 52.0, category: 'Camping', emoji: '🪑', blurb: 'Packs to 1L, holds 120kg.' },
+  {
+    id: 'p_tent',
+    name: 'Trailhead Tent',
+    price: 189.0,
+    category: 'Camping',
+    emoji: '⛺️',
+    blurb: '2-person, 3-season, 2.4kg packed.',
+  },
+  {
+    id: 'p_bottle',
+    name: 'Summit Bottle',
+    price: 28.0,
+    category: 'Hydration',
+    emoji: '🧴',
+    blurb: 'Insulated 750ml, 24h cold.',
+  },
+  {
+    id: 'p_boots',
+    name: 'Granite Boots',
+    price: 145.0,
+    category: 'Footwear',
+    emoji: '🥾',
+    blurb: 'Waterproof, vibram sole.',
+  },
+  {
+    id: 'p_lamp',
+    name: 'Halo Headlamp',
+    price: 39.0,
+    category: 'Lighting',
+    emoji: '🔦',
+    blurb: '400 lumens, USB-C, IPX7.',
+  },
+  {
+    id: 'p_pack',
+    name: 'Ridge Pack 45L',
+    price: 220.0,
+    category: 'Packs',
+    emoji: '🎒',
+    blurb: 'Ventilated back, rain cover.',
+  },
+  {
+    id: 'p_stove',
+    name: 'Ember Stove',
+    price: 64.0,
+    category: 'Cooking',
+    emoji: '🔥',
+    blurb: 'Folding, boils 1L in 3 min.',
+  },
+  {
+    id: 'p_map',
+    name: 'Topo Map Pack',
+    price: 18.0,
+    category: 'Navigation',
+    emoji: '🗺️',
+    blurb: 'Waterproof regional set.',
+  },
+  {
+    id: 'p_chair',
+    name: 'Basecamp Chair',
+    price: 52.0,
+    category: 'Camping',
+    emoji: '🪑',
+    blurb: 'Packs to 1L, holds 120kg.',
+  },
 ];
 
 export type CartLine = { product: Product; qty: number };
@@ -87,7 +149,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // Single source of truth for what's charged — promo applied here, so every
     // revenue event (checkout_started, purchase_completed) stays consistent.
     const total = Number((subtotal * (1 - discountPct / 100)).toFixed(2));
-    return { lines, add, remove, clear, applyPromo, count, subtotal, discountPct, promoCode, total };
+    return {
+      lines,
+      add,
+      remove,
+      clear,
+      applyPromo,
+      count,
+      subtotal,
+      discountPct,
+      promoCode,
+      total,
+    };
   }, [lines, add, remove, clear, applyPromo, discountPct, promoCode]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

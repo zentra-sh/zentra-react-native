@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, FlatList, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  FlatList,
+  StyleSheet,
+} from 'react-native';
 import type { Nav } from '../navigation';
 import { analytics } from '../analytics';
 import { PRODUCTS, useCart, type Product } from '../store';
@@ -13,7 +20,8 @@ export default function CatalogScreen({ nav }: { nav: Nav }) {
     const q = query.trim().toLowerCase();
     if (!q) return PRODUCTS;
     return PRODUCTS.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      (p) =>
+        p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
     );
   }, [query]);
 
@@ -41,10 +49,15 @@ export default function CatalogScreen({ nav }: { nav: Nav }) {
         keyExtractor={(p) => p.id}
         contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 12 }}
         ListHeaderComponent={
-          <Text style={styles.heading}>Trail & Camp · {results.length} items</Text>
+          <Text style={styles.heading}>
+            Trail & Camp · {results.length} items
+          </Text>
         }
         renderItem={({ item }) => (
-          <ProductRow product={item} onPress={() => nav.navigate('Product', { id: item.id })} />
+          <ProductRow
+            product={item}
+            onPress={() => nav.navigate('Product', { id: item.id })}
+          />
         )}
       />
       <Pressable style={styles.cartBar} onPress={() => nav.navigate('Cart')}>
@@ -57,13 +70,24 @@ export default function CatalogScreen({ nav }: { nav: Nav }) {
   );
 }
 
-function ProductRow({ product, onPress }: { product: Product; onPress: () => void }) {
+function ProductRow({
+  product,
+  onPress,
+}: {
+  product: Product;
+  onPress: () => void;
+}) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+    >
       <Text style={styles.emoji}>{product.emoji}</Text>
       <View style={{ flex: 1 }}>
         <Text style={styles.name}>{product.name}</Text>
-        <Text style={styles.blurb} numberOfLines={1}>{product.blurb}</Text>
+        <Text style={styles.blurb} numberOfLines={1}>
+          {product.blurb}
+        </Text>
         <View style={{ marginTop: 6 }}>
           <Pill label={product.category} tone="primary" />
         </View>
@@ -76,21 +100,36 @@ function ProductRow({ product, onPress }: { product: Product; onPress: () => voi
 const styles = StyleSheet.create({
   searchWrap: { padding: 16, paddingBottom: 6, backgroundColor: C.bg },
   search: {
-    height: 44, borderRadius: 12, paddingHorizontal: 14,
-    backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, color: C.text,
+    height: 44,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    color: C.text,
   },
   heading: { color: C.muted, fontSize: 13, fontWeight: '700', marginBottom: 8 },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.border, padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: C.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 14,
   },
   emoji: { fontSize: 34 },
   name: { color: C.text, fontSize: 16, fontWeight: '700' },
   blurb: { color: C.muted, fontSize: 13, marginTop: 2 },
   price: { color: C.text, fontSize: 16, fontWeight: '800' },
   cartBar: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 18, paddingVertical: 14, backgroundColor: C.primary,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    backgroundColor: C.primary,
   },
   cartBarText: { color: '#fff', fontSize: 15, fontWeight: '800' },
 });

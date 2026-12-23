@@ -55,7 +55,11 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         styles.btn,
-        { backgroundColor: p.bg, borderColor: p.border, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
+        {
+          backgroundColor: p.bg,
+          borderColor: p.border,
+          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+        },
       ]}
     >
       <Text style={[styles.btnText, { color: p.fg }]}>{title}</Text>
@@ -63,16 +67,39 @@ export function Button({
   );
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function Card({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-export function SectionTitle({ children, style }: { children: React.ReactNode; style?: TextStyle }) {
+export function SectionTitle({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: TextStyle;
+}) {
   return <Text style={[styles.section, style]}>{children}</Text>;
 }
 
-export function Pill({ label, tone = 'muted' }: { label: string; tone?: 'muted' | 'success' | 'danger' | 'primary' }) {
-  const colors = { muted: C.muted, success: C.success, danger: C.danger, primary: C.primary };
+export function Pill({
+  label,
+  tone = 'muted',
+}: {
+  label: string;
+  tone?: 'muted' | 'success' | 'danger' | 'primary';
+}) {
+  const colors = {
+    muted: C.muted,
+    success: C.success,
+    danger: C.danger,
+    primary: C.primary,
+  };
   return (
     <View style={[styles.pill, { borderColor: colors[tone] }]}>
       <Text style={[styles.pillText, { color: colors[tone] }]}>{label}</Text>
@@ -80,7 +107,13 @@ export function Pill({ label, tone = 'muted' }: { label: string; tone?: 'muted' 
   );
 }
 
-export function Row({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+export function Row({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}) {
   return <View style={[styles.row, style]}>{children}</View>;
 }
 

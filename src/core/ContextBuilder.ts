@@ -48,12 +48,16 @@ export class ContextBuilder {
   // ─────────────────────────────────────────────────────────────────────────
 
   private buildApp(): AppContext {
+    // Explicit config always wins; auto-detection only fills the gaps. A
+    // developer who passes appVersion means it, and we must never quietly
+    // override them with something we inferred.
+    const auto = detectAppInfo();
     return {
-      name: this.options.appName ?? 'Unknown',
-      version: this.options.appVersion ?? '0.0.0',
-      build: this.options.appBuild ?? '0',
+      name: this.options.appName ?? auto.name ?? 'Unknown',
+      version: this.options.appVersion ?? auto.version ?? '0.0.0',
+      build: this.options.appBuild ?? auto.build ?? '0',
       release_id: this.options.releaseId ?? null,
-      namespace: this.options.appNamespace ?? 'unknown',
+      namespace: this.options.appNamespace ?? auto.namespace ?? 'unknown',
     };
   }
 
@@ -80,7 +84,7 @@ export class ContextBuilder {
       locale: getLocale(),
       timezone: getTimezone(),
       carrier: null, // populated by native module when available
-      is_emulator: false, // populated by native module when available
+      is_emulator: detectEmulator(),
     };
   }
 
@@ -115,9 +119,85 @@ export class ContextBuilder {
   }
 }
 
+// ─── App metadata auto-detection ──────────────────────────────────────────
+
+declare const require: (id: string) => any;
+
+export interface DetectedAppInfo {
+  name?: string;
+  version?: string;
+  build?: string;
+  namespace?: string;
+}
+
+let cachedAppInfo: DetectedAppInfo | null = null;
+
+/**
+ * Read app name / version / build / bundle id from the app itself.
+ *
+ * Every Expo app already declares these in app.json, and every native build
+ * has them in Info.plist and build.gradle — so making the developer retype
+ * them in SDK config was busywork that also goes stale: bump the version in
+ * app.json, forget the SDK, and every event is tagged with the old release.
+ *
+ * `expo-constants` is a core Expo module (present in every Expo project, and
+ * absent in bare RN) so it is required lazily and never declared as a hard
+ * dependency. Bare React Native falls back to explicit config until the native
+ * module can report the bundle info.
+ *
+ * Explicit config always takes precedence — see buildApp().
+ */
+export function detectAppInfo(): DetectedAppInfo {
+  if (cachedAppInfo) return cachedAppInfo;
+
+  const info: DetectedAppInfo = {};
+  try {
+    const mod = require('expo-constants');
+    const Constants = mod?.default ?? mod;
+    const cfg =
+      Constants?.expoConfig ?? Constants?.manifest2 ?? Constants?.manifest;
+
+    if (cfg) {
+      if (typeof cfg.name === 'string') info.name = cfg.name;
+      if (typeof cfg.version === 'string') info.version = cfg.version;
+
+      // Bundle id is per-platform in app.json.
+      const ns =
+        Platform.OS === 'ios'
+          ? cfg.ios?.bundleIdentifier
+          : cfg.android?.package;
+      if (typeof ns === 'string') info.namespace = ns;
+
+      // versionCode (Android) / buildNumber (iOS) — normalise to string.
+      const build =
+        Platform.OS === 'ios' ? cfg.ios?.buildNumber : cfg.android?.versionCode;
+      if (build != null) info.build = String(build);
+    }
+
+    // Installed builds expose the real native values, which beat app.json
+    // because they reflect what was actually shipped.
+    if (typeof Constants?.nativeAppVersion === 'string') {
+      info.version = Constants.nativeAppVersion;
+    }
+    if (Constants?.nativeBuildVersion != null) {
+      info.build = String(Constants.nativeBuildVersion);
+    }
+  } catch {
+    // Not an Expo app, or expo-constants isn't installed — expected in bare RN.
+  }
+
+  cachedAppInfo = info;
+  return info;
+}
+
+/** Test seam — clears the memoised lookup. */
+export function _resetAppInfoCache(): void {
+  cachedAppInfo = null;
+}
+
 // ─── Platform detection helpers ───────────────────────────────────────────
 
-function detectPlatform(): SdkContext['platform'] {
+export function detectPlatform(): SdkContext['platform'] {
   // Expo Constants would tell us definitively; fall back to a best guess.
   // Devs can override via SDK options later if needed.
 
@@ -142,6 +222,52 @@ function rnConstants(): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+/**
+ * Best-effort emulator/simulator detection from JS.
+ *
+ * This used to be hardcoded `false` "until the native module populates it",
+ * which is worse than saying nothing: a session from an emulator was reported
+ * as a real device, so QA and dev traffic silently counted as real users. A
+ * real run on "Android SDK built for x86" reported is_emulator: false.
+ *
+ * React Native exposes enough to catch the common cases without a native
+ * module. Returns null — not false — when we genuinely cannot tell, so the
+ * server can distinguish "not an emulator" from "unknown". Same principle as
+ * geo: never assert a value we haven't established.
+ */
+function detectEmulator(): boolean | null {
+  const c = rnConstants();
+
+  if (Platform.OS === 'android') {
+    // Build fields on an emulator image are distinctive.
+    const haystack = [
+      c.Model,
+      c.Brand,
+      c.Manufacturer,
+      c.Fingerprint,
+      c.Product,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    if (!haystack) return null;
+    return (
+      haystack.includes('sdk') ||
+      haystack.includes('emulator') ||
+      haystack.includes('generic') ||
+      haystack.includes('goldfish') ||
+      haystack.includes('ranchu')
+    );
+  }
+
+  // iOS: there is no reliable JS-only signal. `Platform.constants.isTesting`
+  // means "running under XCTest", NOT "on a simulator" — using it would both
+  // flag a real device running tests AND miss an ordinary simulator run. The
+  // real check is TARGET_OS_SIMULATOR, which needs the native module. Until
+  // then, say we don't know rather than guess.
+  return null;
 }
 
 function detectModel(): string {

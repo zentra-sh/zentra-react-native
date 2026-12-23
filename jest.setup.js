@@ -1,3 +1,4 @@
+/* global beforeEach, afterEach, jest */
 /*
  * Global test setup.
  *

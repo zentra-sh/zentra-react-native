@@ -39,7 +39,10 @@ export default function ProductScreen({
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: C.bg }}
+      contentContainerStyle={{ padding: 16, gap: 16 }}
+    >
       <Card style={{ alignItems: 'center', paddingVertical: 36 }}>
         <Text style={{ fontSize: 88 }}>{product.emoji}</Text>
       </Card>
@@ -55,14 +58,25 @@ export default function ProductScreen({
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={styles.qtyLabel}>Quantity</Text>
           <Row>
-            <Button title="–" variant="secondary" onPress={() => setQty((q) => Math.max(1, q - 1))} />
+            <Button
+              title="–"
+              variant="secondary"
+              onPress={() => setQty((q) => Math.max(1, q - 1))}
+            />
             <Text style={styles.qty}>{qty}</Text>
-            <Button title="+" variant="secondary" onPress={() => setQty((q) => q + 1)} />
+            <Button
+              title="+"
+              variant="secondary"
+              onPress={() => setQty((q) => q + 1)}
+            />
           </Row>
         </Row>
       </Card>
 
-      <Button title={`Add ${qty} to cart · ${money(product.price * qty)}`} onPress={addToCart} />
+      <Button
+        title={`Add ${qty} to cart · ${money(product.price * qty)}`}
+        onPress={addToCart}
+      />
     </ScrollView>
   );
 }
@@ -72,5 +86,11 @@ const styles = StyleSheet.create({
   price: { color: C.primary, fontSize: 20, fontWeight: '800' },
   blurb: { color: C.muted, fontSize: 15, lineHeight: 22, marginTop: 4 },
   qtyLabel: { color: C.text, fontSize: 15, fontWeight: '700' },
-  qty: { color: C.text, fontSize: 18, fontWeight: '800', minWidth: 28, textAlign: 'center' },
+  qty: {
+    color: C.text,
+    fontSize: 18,
+    fontWeight: '800',
+    minWidth: 28,
+    textAlign: 'center',
+  },
 });

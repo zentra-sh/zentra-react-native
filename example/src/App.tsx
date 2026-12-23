@@ -109,7 +109,9 @@ export default function App() {
           // endpoint and app developers never set this. Point it at your own
           // backend for local work, e.g. the Android emulator host:
           //   baseUrl: 'http://10.0.2.2:3001/api/v1'
-          ...(process.env.ZENTRA_BASE_URL ? { baseUrl: process.env.ZENTRA_BASE_URL } : {}),
+          ...(process.env.ZENTRA_BASE_URL
+            ? { baseUrl: process.env.ZENTRA_BASE_URL }
+            : {}),
         }}
       >
         <CartProvider>

@@ -49,9 +49,47 @@ class AnalyticsNativeModule(private val reactContext: ReactApplicationContext) :
       val carrier = carrierName()
       if (carrier != null) map.putString("carrier", carrier) else map.putNull("carrier")
       map.putDouble("totalMemoryBytes", totalMemoryBytes().toDouble())
+
+      // App identity straight from the installed package. This is the ONLY
+      // source that is right for React Native CLI projects: they set
+      // versionName/versionCode in android/app/build.gradle and never touch
+      // app.json, so reading app.json would report nothing (or something
+      // stale). PackageManager reports what was actually installed.
+      appInfo(map)
+
       promise.resolve(map)
     } catch (e: Exception) {
       promise.reject("device_info_error", e)
+    }
+  }
+
+  /**
+   * App name / version / build / package, read from the installed package.
+   *
+   * versionName and versionCode come from android/app/build.gradle at build
+   * time, which is where CLI projects actually set them. Failures are
+   * swallowed per-field: app metadata is a nice-to-have and must never break
+   * the whole device-info call.
+   */
+  private fun appInfo(map: WritableMap) {
+    try {
+      val ctx = reactApplicationContext
+      val pm = ctx.packageManager
+      val pkg = ctx.packageName
+      val info = pm.getPackageInfo(pkg, 0)
+
+      map.putString("appNamespace", pkg)
+      map.putString("appVersion", info.versionName ?: "")
+
+      val code =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+        else @Suppress("DEPRECATION") info.versionCode.toLong()
+      map.putString("appBuild", code.toString())
+
+      val label = ctx.applicationInfo.loadLabel(pm)?.toString()
+      if (!label.isNullOrEmpty()) map.putString("appName", label)
+    } catch (_: Exception) {
+      // Leave the fields absent — the JS side falls back to config/app.json.
     }
   }
 

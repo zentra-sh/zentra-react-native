@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, NativeModules, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  NativeModules,
+  StyleSheet,
+} from 'react-native';
 import { analytics } from '../analytics';
 import { simStep, simBurst } from '../simulator';
 import { C, Button, Card } from '../ui';
@@ -7,7 +13,9 @@ import { C, Button, Card } from '../ui';
 const SIM_INTERVAL_MS = 1500;
 
 export default function ActivityScreen() {
-  const [last, setLast] = useState<string>('Tap anything — watch the dashboard Live page.');
+  const [last, setLast] = useState<string>(
+    'Tap anything — watch the dashboard Live page.'
+  );
 
   // Auto-simulator: fires a realistic journey on a loop so the dashboard fills.
   const [simOn, setSimOn] = useState(false);
@@ -34,15 +42,25 @@ export default function ActivityScreen() {
   const note = (s: string) => setLast(s);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ padding: 16, gap: 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: C.bg }}
+      contentContainerStyle={{ padding: 16, gap: 16 }}
+    >
       <Card>
         <Text style={styles.section}>Auto-simulator</Text>
         <Text style={styles.note}>
-          Fires a realistic shopping journey (screens, events, revenue, taps, errors) through the SDK
-          every {Math.round(SIM_INTERVAL_MS / 1000)}s — watch the dashboard Live page fill.
+          Fires a realistic shopping journey (screens, events, revenue, taps,
+          errors) through the SDK every {Math.round(SIM_INTERVAL_MS / 1000)}s —
+          watch the dashboard Live page fill.
         </Text>
-        <Text style={[styles.note, { color: simOn ? C.success : C.muted, marginTop: 8 }]}>
-          {simOn ? '● running' : '○ stopped'} · {simCount} events sent · last: {simLast}
+        <Text
+          style={[
+            styles.note,
+            { color: simOn ? C.success : C.muted, marginTop: 8 },
+          ]}
+        >
+          {simOn ? '● running' : '○ stopped'} · {simCount} events sent · last:{' '}
+          {simLast}
         </Text>
         <View style={{ height: 12 }} />
         <Button
@@ -54,7 +72,11 @@ export default function ActivityScreen() {
         <Button
           title="Fire 20 events now"
           variant="secondary"
-          onPress={() => { simBurst(20); setSimCount((n) => n + 20); setSimLast('burst of 20'); }}
+          onPress={() => {
+            simBurst(20);
+            setSimCount((n) => n + 20);
+            setSimLast('burst of 20');
+          }}
         />
       </Card>
 
@@ -68,7 +90,10 @@ export default function ActivityScreen() {
         <Button
           title="track('button_pressed')"
           onPress={() => {
-            analytics.track('button_pressed', { location: 'activity', label: 'demo' });
+            analytics.track('button_pressed', {
+              location: 'activity',
+              label: 'demo',
+            });
             note('Sent button_pressed');
           }}
         />
@@ -89,7 +114,11 @@ export default function ActivityScreen() {
           title="addBreadcrumb"
           variant="secondary"
           onPress={() => {
-            analytics.addBreadcrumb({ category: 'custom', message: 'Playground breadcrumb', level: 'info' });
+            analytics.addBreadcrumb({
+              category: 'custom',
+              message: 'Playground breadcrumb',
+              level: 'info',
+            });
             note('Added a breadcrumb (rides with the next error)');
           }}
         />
@@ -98,7 +127,11 @@ export default function ActivityScreen() {
           title="captureException (handled)"
           variant="secondary"
           onPress={() => {
-            analytics.captureException(new Error('Handled demo error'), { where: 'activity' }, { level: 'warning' });
+            analytics.captureException(
+              new Error('Handled demo error'),
+              { where: 'activity' },
+              { level: 'warning' }
+            );
             note('Reported a handled error');
           }}
         />
@@ -143,5 +176,12 @@ function Spacer() {
 const styles = StyleSheet.create({
   h: { color: C.text, fontSize: 18, fontWeight: '800' },
   note: { color: C.muted, fontSize: 13, marginTop: 6, lineHeight: 19 },
-  section: { color: C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 12 },
+  section: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    marginBottom: 12,
+  },
 });

@@ -1,7 +1,7 @@
 # @zentra-sh/react-native — Full SDK Reference
 
 Everything the SDK can do, how to do it, and a copy-paste snippet for each.
-v1 is a **JavaScript-layer** SDK (no native build required).
+Core tracking runs in JavaScript. Native crash and device details require a native build.
 
 ---
 
@@ -434,7 +434,7 @@ iOS marketing model, install `referrer`.
 
 ## 9. Privacy: PII masking & consent
 
-**PII masking** runs on-device before send. Property values whose keys match are
+**PII masking** runs on-device for ordinary events. Identification traits bypass masking. Only pass fields intended for collection. Property values whose keys match are
 replaced with `[redacted]`. Defaults cover: email, phone, password, `*_token`, ssn,
 credit card, cvv, auth, api_key. Add your own:
 ```ts
@@ -479,7 +479,7 @@ and replay/performance toggles. No code needed on your side.
 ## 12. What's NOT in v1
 
 These need the native module (a later phase) and are **not** captured yet:
-- Native crashes (iOS/Android), ANR, app hang, OOM
+- Complete native crash coverage, ANR, app hang, OOM
 - True cold/warm start, FPS / slow & frozen frames
 - `carrier`, `is_emulator`, iOS marketing model name
 - Play Install Referrer / iOS install attribution

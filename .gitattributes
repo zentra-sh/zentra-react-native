@@ -1,3 +1,8 @@
 *.pbxproj -text
 # specific for windows script files
 *.bat text eol=crlf
+*.js text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.mjs text eol=lf
+gradlew text eol=lf

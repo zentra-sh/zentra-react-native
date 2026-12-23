@@ -6,11 +6,25 @@ import { createAnalytics } from '@zentra-sh/react-native';
 
 export type AppEvents = {
   search_performed: { query: string; results: number };
-  product_viewed: { product_id: string; name: string; price: number; category: string };
-  add_to_cart: { product_id: string; name: string; price: number; quantity: number };
+  product_viewed: {
+    product_id: string;
+    name: string;
+    price: number;
+    category: string;
+  };
+  add_to_cart: {
+    product_id: string;
+    name: string;
+    price: number;
+    quantity: number;
+  };
   remove_from_cart: { product_id: string; name: string };
   promo_applied: { code: string; discount_pct: number };
-  checkout_started: { cart_value: number; item_count: number; currency: string };
+  checkout_started: {
+    cart_value: number;
+    item_count: number;
+    currency: string;
+  };
   purchase_completed: {
     revenue: number;
     currency: string;
